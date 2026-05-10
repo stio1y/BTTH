@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+  <title>Dou Qi Simulator – Jalur Kultivasi BTTH</title>
+  <!-- Google Fonts untuk nuansa fantasi -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0a0c10;
+      font-family: 'Crimson Text', serif;
+      color: #e0d6b0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow-x: hidden;
+      position: relative;
+    }
+    canvas#bgCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+    #app {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 550px;
+      padding: 20px;
+      margin: 20px auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .panel {
+      background: rgba(10, 14, 20, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid #d4af37;
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 0 20px rgba(212, 175, 55, 0.3);
+      text-align: center;
+    }
+    h1, h2, h3 {
+      font-family: 'Cinzel', serif;
+      color: #d4af37;
+      text-shadow: 0 0 8px #b8860b;
+    }
+    .btn {
+      background: linear-gradient(135deg, #1a1e2b, #0a0c10);
+      border: 1px solid #d4af37;
+      color: #d4af37;
+      padding: 12px 22px;
+      border-radius: 40px;
+      font-family: 'Cinzel', serif;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      box-shadow: 0 0 8px rgba(212,175,55,0.5);
+      margin: 5px;
+      font-size: 0.9rem;
+      letter-spacing: 0.5px;
+    }
+    .btn:hover {
+      background: #d4af37;
+      color: #0a0c10;
+      box-shadow: 0 0 20px #ffaa00;
+    }
+    .btn-block {
+      display: block;
+      width: 100%;
+      margin: 10px 0;
+    }
+    input, select, textarea {
+      background: #12161f;
+      border: 1px solid #4a3a1e;
+      color: #f5e7c6;
+      padding: 10px 16px;
+      border-radius: 30px;
+      font-family: inherit;
+      width: 100%;
+      margin: 8px 0;
+      outline: none;
+    }
+    .progress-stars {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      font-size: 1.8rem;
+      margin: 12px 0;
+    }
+    .star-filled { color: #f5c542; text-shadow: 0 0 6px #f90; }
+    .star-empty { color: #4a3a1e; }
+    .bar-bg {
+      height: 12px;
+      background: #1e1e1e;
+      border-radius: 10px;
+      margin: 8px 0;
+      overflow: hidden;
+      border: 1px solid #d4af37;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #b8860b, #ffd700);
+      transition: width 0.3s ease;
+      box-shadow: 0 0 6px #f90;
+    }
+    .hidden { display: none !important; }
+    .flex-row {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    @media (max-width: 450px) {
+      .panel { padding: 16px; }
+      .btn { padding: 10px 16px; font-size: 0.8rem; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bgCanvas"></canvas>
+  <div id="app">
+    <!-- Konten dinamis akan dirender oleh JS -->
+  </div>
+
+  <script>
+    // ======================== PARTICLE BACKGROUND =========================
+    const canvas = document.getElementById('bgCanvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    class Particle {
+      constructor() { this.reset(); }
+      reset() {
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * canvas.height;
+        this.size = Math.random() * 2 + 1;
+        this.speed = Math.random() * 0.5 + 0.2;
+        this.opacity = Math.random() * 0.5 + 0.3;
+        this.color = `rgba(255, 200, 50, ${this.opacity})`;
+      }
+      update() {
+        this.y -= this.speed;
+        if (this.y < -10) { this.y = canvas.height + 10; this.x = Math.random() * canvas.width; }
+      }
+      draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI*2);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+      }
+    }
+    for (let i=0; i<70; i++) particles.push(new Particle());
+    function animateParticles() {
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      particles.forEach(p => { p.update(); p.draw(); });
+      requestAnimationFrame(animateParticles);
+    }
+    animateParticles();
+
+    // ======================== SOUND SYNTH (Web Audio) =====================
+    let audioCtx = null;
+    function initAudio() {
+      if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    function playTone(freq, type='sine', duration=0.15) {
+      if(!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.value = 0.08;
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    // ======================== DATA & STATE ================================
+    const LEVELS = [
+      { name: "Dou Zhi Qi", bp: 120 },
+      { name: "Dou Shi", bp: 350 },
+      { name: "Da Dou Shi", bp: 1000 },
+      { name: "Dou Ling", bp: 2800 },
+      { name: "Dou Wang", bp: 7500 },
+      { name: "Dou Huang", bp: 20000 },
+      { name: "Dou Zong", bp: 55000 },
+      { name: "Dou Zun", bp: 150000 },
+      { name: "Dou Sheng", bp: 400000 },
+      { name: "Dou Di", bp: 1000000 }
+    ];
+    const CLANS = ["Klan Xiao", "Klan Yan", "Sekte Misty Cloud", "Sekte Bunga", "Penguasa Gurun", "Klan Kuno"];
+    const ELEMENTS = ["Api", "Es", "Angin", "Petir", "Tanah", "Kegelapan"];
+    const WEAPONS = ["Pedang Besar", "Tongkat Giok", "Cincin Penyimpanan", "Kipas Perak", "Tinju Baja"];
+
+    // Admin default
+    let adminConfig = {
+      siteTitle: "Dou Qi Simulator",
+      maxLevelIndex: 7,   // sampai Dou Zun (indeks 7)
+      gachaBaseCost: 50,
+      vipCodes: []  // {code, expires, koinAmount, staminaAmount}
+    };
+
+    function loadAdminConfig() {
+      const saved = localStorage.getItem('adminConfig');
+      if(saved) {
+        try { adminConfig = JSON.parse(saved); } catch(e){}
+      }
+    }
+    function saveAdminConfig() {
+      localStorage.setItem('adminConfig', JSON.stringify(adminConfig));
+    }
+
+    function loadAllCharacters() {
+      const raw = localStorage.getItem('douQi_characters');
+      return raw ? JSON.parse(raw) : [];
+    }
+    function saveAllCharacters(chars) {
+      localStorage.setItem('douQi_characters', JSON.stringify(chars));
+    }
+
+    let currentCharacter = null; // object character aktif
+    let allCharacters = [];
+
+    // Quest template
+    function generateDailyQuests() {
+      return [
+        { id:1, desc: "Kumpulkan 500 DQP", target: 500, progress: 0, reward: {koin:30}, type:'dqp'},
+        { id:2, desc: "Lakukan 10x Kultivasi", target:10, progress:0, reward:{koin:40}, type:'cultivate'},
+        { id:3, desc: "Selesaikan 3 Event", target:3, progress:0, reward:{koin:50}, type:'event'}
+      ];
+    }
+
+    // ==================== CHARACTER CREATION =====================
+    function createCharacter(name, clan, element, weapon, talent) {
+      return {
+        id: Date.now(),
+        name, clan, element, weapon, talent,
+        levelIndex: 0,
+        star: 1,
+        dqp: 0,
+        stamina: 100,
+        maxStamina: 100,
+        lastStaminaUpdate: Date.now(),
+        inventory: [],
+        activeBoosts: [], // {multiplier, remainingClicks}
+        cultivationCount: 0,
+        eventCount: 0,
+        quests: generateDailyQuests(),
+        questLastReset: new Date().toDateString(),
+        sekte: null,
+        koin: 30, // bonus awal
+        createdAt: new Date().toISOString()
+      };
+    }
+
+    // ==================== UI RENDERING ============================
+    const appDiv = document.getElementById('app');
+    let currentView = 'splash'; // 'splash','create','dashboard','admin'
+
+    function clearApp() { appDiv.innerHTML = ''; }
+
+    function renderSplash() {
+      clearApp();
+      currentView = 'splash';
+      const html = `
+        <div class="panel" style="margin-top:40px">
+          <h1 style="font-size:2.4rem">🔥 ${adminConfig.siteTitle}</h1>
+          <p style="font-style:italic; margin:12px 0">"Jalur kultivasi tak berujung, hanya yang teguh mencapai puncak."</p>
+          <button class="btn btn-block" id="btnMulai">Masuki Dunia Kultivasi</button>
+          <button class="btn btn-block" style="margin-top:10px" id="btnLanjutkan">Lanjutkan Perjalanan</button>
+          <p style="margin-top:20px; font-size:0.8rem; opacity:0.6">v1.0 · Admin akses via ?admin</p>
+        </div>
+      `;
+      appDiv.innerHTML = html;
+      document.getElementById('btnMulai').addEventListener('click', ()=>{
+        initAudio();
+        renderCreateCharacter();
+      });
+      document.getElementById('btnLanjutkan').addEventListener('click', ()=>{
+        const chars = loadAllCharacters();
+        if(chars.length===0) { alert('Belum ada karakter tersimpan.'); return; }
+        if(chars.length===1) {
+          currentCharacter = chars[0];
+          allCharacters = chars;
+          renderDashboard();
+        } else {
+          showCharacterSelection();
+        }
+      });
+      checkAdminParam();
+    }
+
+    function showCharacterSelection() {
+      const chars = loadAllCharacters();
+      let html = '<div class="panel"><h2>Pilih Karakter</h2>';
+      chars.forEach((c,i)=>{
+        html += `<button class="btn btn-block" data-index="${i}">${c.name} (${LEVELS[c.levelIndex].name} ★${c.star})</button>`;
+      });
+      html += '</div>';
+      appDiv.innerHTML = html;
+      document.querySelectorAll('[data-index]').forEach(btn=>{
+        btn.addEventListener('click', (e)=>{
+          const idx = e.target.dataset.index;
+          currentCharacter = chars[idx];
+          allCharacters = chars;
+          renderDashboard();
+        });
+      });
+    }
+
+    function renderCreateCharacter() {
+      clearApp(); currentView='create';
+      const html = `
+        <div class="panel">
+          <h2>✨ Ciptakan Karakter</h2>
+          <input id="inpName" placeholder="Nama Kultivator" maxlength="20">
+          <select id="selClan">${CLANS.map(c=>`<option>${c}</option>`).join('')}</select>
+          <select id="selElement">${ELEMENTS.map(e=>`<option>${e}</option>`).join('')}</select>
+          <select id="selWeapon">${WEAPONS.map(w=>`<option>${w}</option>`).join('')}</select>
+          <p style="margin-top:15px">Pertanyaan: Apa yang kamu lakukan saat bertemu monster kuat?</p>
+          <select id="selAnswer">
+            <option value="2">Bertarung habis-habisan</option>
+            <option value="1">Mencari celah & menjinakkan</option>
+            <option value="0">Kabur menyelamatkan diri</option>
+          </select>
+          <button id="btnCreate" class="btn btn-block" style="margin-top:20px">⚔️ Mulai Kultivasi</button>
+        </div>
+      `;
+      appDiv.innerHTML = html;
+      document.getElementById('btnCreate').addEventListener('click', ()=>{
+        initAudio();
+        const name = document.getElementById('inpName').value.trim() || 'Tanpa Nama';
+        const clan = document.getElementById('selClan').value;
+        const element = document.getElementById('selElement').value;
+        const weapon = document.getElementById('selWeapon').value;
+        const answerVal = parseInt(document.getElementById('selAnswer').value);
+        let baseTalent = 5;
+        if(clan.includes('Xiao')) baseTalent+=2;
+        else if(clan.includes('Kuno')) baseTalent+=3;
+        if(element==='Api'||element==='Petir') baseTalent+=2;
+        baseTalent += answerVal;
+        const talent = Math.min(10, Math.max(1, baseTalent));
+        currentCharacter = createCharacter(name, clan, element, weapon, talent);
+        allCharacters = loadAllCharacters();
+        allCharacters.push(currentCharacter);
+        saveAllCharacters(allCharacters);
+        renderDashboard();
+      });
+    }
+
+    function updateStamina() {
+      if(!currentCharacter) return;
+      const now = Date.now();
+      const elapsed = Math.floor((now - currentCharacter.lastStaminaUpdate)/1000);
+      if(elapsed>0) {
+        const recovery = Math.floor(elapsed/180); // 1 stamina per 3 menit
+        if(recovery>0) {
+          currentCharacter.stamina = Math.min(currentCharacter.maxStamina, currentCharacter.stamina + recovery);
+          currentCharacter.lastStaminaUpdate += recovery*180*1000;
+        }
+      }
+    }
+
+    function renderDashboard() {
+      updateStamina();
+      clearApp(); currentView='dashboard';
+      const c = currentCharacter;
+      const lvl = LEVELS[c.levelIndex];
+      const needDQP = lvl.bp * c.star; // DQP needed to reach next star
+      const progressPercent = Math.min(100, Math.floor((c.dqp / needDQP)*100));
+      let starsHtml = '';
+      for(let i=1; i<=9; i++) {
+        starsHtml += i<=c.star ? '<span class="star-filled">★</span>' : '<span class="star-empty">☆</span>';
+      }
+      const html = `
+        <div class="panel">
+          <h2>${c.name}</h2>
+          <p>${c.clan} · Elemen ${c.element} · Bakat ${c.talent}/10</p>
+          <div class="progress-stars">${starsHtml}</div>
+          <p style="font-family:Cinzel;font-size:1.2rem">${lvl.name} ☆${c.star}</p>
+          <div class="bar-bg"><div class="bar-fill" style="width:${progressPercent}%"></div></div>
+          <p>DQP: ${c.dqp} / ${needDQP}</p>
+          <p>Stamina: ${c.stamina}/${c.maxStamina} (pulih 1/3 menit)</p>
+          <div class="flex-row">
+            <button class="btn" id="btnCultivate">⚡ Kultivasi (-5 Stamina)</button>
+            <button class="btn" id="btnMeditate">🧘 Meditasi Auto</button>
+          </div>
+          <div class="flex-row" style="margin-top:10px">
+            <button class="btn" id="btnGacha">🎴 Gacha (${adminConfig.gachaBaseCost} Koin)</button>
+            <button class="btn" id="btnInventory">🎒 Inventory</button>
+          </div>
+          <div class="flex-row" style="margin-top:10px">
+            <button class="btn" id="btnQuest">📜 Quest Harian</button>
+            <button class="btn" id="btnLeaderboard">🏆 Peringkat</button>
+          </div>
+          <p style="margin-top:12px">💰 Koin Spiritual: ${c.koin}</p>
+          <button class="btn" id="btnShare" style="margin-top:10px">📤 Bagikan Pencapaian</button>
+          <button class="btn" id="btnChangeChar" style="margin-top:10px; background:#2a1e1e;">🔄 Ganti Karakter</button>
+        </div>
+      `;
+      appDiv.innerHTML = html;
+      document.getElementById('btnCultivate')?.addEventListener('click', ()=>performCultivation());
+      document.getElementById('btnMeditate')?.addEventListener('click', toggleMeditation);
+      document.getElementById('btnGacha')?.addEventListener('click', openGacha);
+      document.getElementById('btnInventory')?.addEventListener('click', openInventory);
+      document.getElementById('btnQuest')?.addEventListener('click', openQuests);
+      document.getElementById('btnLeaderboard')?.addEventListener('click', renderLeaderboard);
+      document.getElementById('btnShare')?.addEventListener('click', shareResult);
+      document.getElementById('btnChangeChar')?.addEventListener('click', ()=>{ showCharacterSelection(); });
+      checkQuestReset();
+    }
+
+    function performCultivation() {
+      if(!currentCharacter) return;
+      updateStamina();
+      if(currentCharacter.stamina<5) { alert('Stamina tidak cukup!'); return; }
+      currentCharacter.stamina -= 5;
+      let gain = Math.floor( (5 + currentCharacter.talent*2) * (1 + (currentCharacter.activeBoosts.length>0?1:0)) );
+      if(currentCharacter.activeBoosts.length>0) {
+        gain *= 2;
+        currentCharacter.activeBoosts[0].remainingClicks--;
+        if(currentCharacter.activeBoosts[0].remainingClicks<=0) currentCharacter.activeBoosts.shift();
+      }
+      currentCharacter.dqp += gain;
+      currentCharacter.cultivationCount++;
+      playTone(440+gain*2, 'triangle');
+      // Event acak 20% tiap kultivasi
+      if(Math.random()<0.2) triggerRandomEvent();
+      // Cek kenaikan bintang
+      const lvl = LEVELS[currentCharacter.levelIndex];
+      const need = lvl.bp * currentCharacter.star;
+      if(currentCharacter.dqp >= need && currentCharacter.star<9) {
+        currentCharacter.dqp -= need;
+        currentCharacter.star++;
+        playTone(660, 'square', 0.3);
+        alert(`Naik ke bintang ${currentCharacter.star}!`);
+        if(currentCharacter.star===9) alert('Bintang 9 tercapai! Siapkan diri untuk breakthrough.');
+      } else if(currentCharacter.star===9 && currentCharacter.dqp >= need) {
+        attemptBreakthrough();
+      }
+      updateQuestProgress('cultivate',1);
+      saveProgress();
+      renderDashboard();
+    }
+
+    function attemptBreakthrough() {
+      const nextIdx = currentCharacter.levelIndex+1;
+      if(nextIdx >= LEVELS.length || nextIdx > adminConfig.maxLevelIndex) {
+        alert('Level maksimum sudah tercapai!'); return;
+      }
+      const needDQP = LEVELS[currentCharacter.levelIndex].bp * 9 * 3;
+      if(currentCharacter.dqp < needDQP) { alert(`DQP tidak cukup untuk breakthrough (perlu ${needDQP})`); return; }
+      const chance = 0.4 + (currentCharacter.talent*0.05);
+      if(Math.random()<chance) {
+        currentCharacter.dqp -= needDQP;
+        currentCharacter.levelIndex++;
+        currentCharacter.star=1;
+        playTone(880, 'sawtooth', 0.5);
+        alert(`BREAKTHROUGH! Sekarang kamu ${LEVELS[currentCharacter.levelIndex].name}!`);
+      } else {
+        currentCharacter.dqp = Math.floor(currentCharacter.dqp*0.5);
+        alert('Terobosan gagal! Separuh DQP hilang. Coba lagi.');
+      }
+      saveProgress();
+    }
+
+    let meditationInterval = null;
+    function toggleMeditation() {
+      if(meditationInterval) {
+        clearInterval(meditationInterval);
+        meditationInterval=null;
+        alert('Meditasi otomatis dihentikan.');
+      } else {
+        meditationInterval = setInterval(()=>{
+          if(!currentCharacter) return;
+          updateStamina();
+          if(currentCharacter.stamina>=2) {
+            currentCharacter.stamina-=2;
+            currentCharacter.dqp += Math.floor(2+currentCharacter.talent*0.8);
+            updateQuestProgress('cultivate',1);
+            saveProgress();
+            renderDashboard();
+          }
+        }, 5000);
+        alert('Meditasi otomatis dimulai (setiap 5 detik).');
+      }
+    }
+
+    function triggerRandomEvent() {
+      const events = [
+        {title:"Gua Tersembunyi", desc:"Kamu menemukan gua kuno. Masuk?", opt:["Masuk","Lewati"], effect:(ch)=>ch?150:-20},
+        {title:"Pedagang Misterius", desc:"Beli Pil Pemulihan (50 Koin)?", opt:["Beli","Tolak"], effect:(ch)=>ch?-50:0, item:ch=>ch?'health_pill':null},
+        {title:"Binatang Buas", desc:"Diserang monster! Lawan?", opt:["Lawan","Kabur"], effect:(ch)=>ch?80:-30}
+      ];
+      const ev = events[Math.floor(Math.random()*events.length)];
+      const choice = confirm(`${ev.title}\n${ev.desc}\nOK = ${ev.opt[0]}, Batal = ${ev.opt[1]}`);
+      if(choice) {
+        if(ev.effect) currentCharacter.dqp += ev.effect(true);
+        if(ev.item && ev.item(true)) currentCharacter.inventory.push(ev.item(true));
+      } else {
+        if(ev.effect) currentCharacter.dqp += ev.effect(false);
+      }
+      currentCharacter.eventCount++;
+      updateQuestProgress('event',1);
+      saveProgress();
+      alert('Event selesai!');
+    }
+
+    function openGacha() {
+      if(currentCharacter.koin < adminConfig.gachaBaseCost) { alert('Koin tidak cukup'); return; }
+      currentCharacter.koin -= adminConfig.gachaBaseCost;
+      const rate = Math.random();
+      let prize = '';
+      if(rate<0.1) { prize='Teknik Langka (+3 DQP permanen)'; currentCharacter.talent=Math.min(10,currentCharacter.talent+1); }
+      else if(rate<0.4) { prize='Pil Pencerahan (2x DQP 5x klik)'; currentCharacter.activeBoosts.push({multiplier:2, remainingClicks:5}); }
+      else { prize=`Bonus ${30} DQP`; currentCharacter.dqp+=30; }
+      alert(`Gacha! Dapat: ${prize}`);
+      saveProgress();
+      renderDashboard();
+    }
+
+    function openInventory() {
+      alert(`Inventory: ${currentCharacter.inventory.length>0?currentCharacter.inventory.join(', '):'Kosong'}`);
+    }
+
+    function openQuests() {
+      checkQuestReset();
+      const q = currentCharacter.quests;
+      let msg = 'Quest Harian:\n';
+      q.forEach((q,i)=>msg+=`${i+1}. ${q.desc} (${q.progress}/${q.target})\n`);
+      alert(msg);
+    }
+
+    function checkQuestReset() {
+      if(!currentCharacter) return;
+      const today = new Date().toDateString();
+      if(currentCharacter.questLastReset !== today) {
+        currentCharacter.quests = generateDailyQuests();
+        currentCharacter.questLastReset = today;
+      }
+    }
+
+    function updateQuestProgress(type, amount) {
+      if(!currentCharacter) return;
+      currentCharacter.quests.forEach(q=>{
+        if(q.type===type && q.progress < q.target) {
+          q.progress = Math.min(q.target, q.progress+amount);
+          if(q.progress===q.target) {
+            currentCharacter.koin += q.reward.koin;
+            alert(`Quest selesai: +${q.reward.koin} Koin`);
+          }
+        }
+      });
+    }
+
+    function shareResult() {
+      const c = currentCharacter;
+      const text = `Aku ${c.name}, seorang ${LEVELS[c.levelIndex].name} ★${c.star} dari ${c.clan}! Cek kultivasimu di ${adminConfig.siteTitle} [link]`;
+      navigator.clipboard.writeText(text).then(()=>alert('Teks disalin!'));
+    }
+
+    function renderLeaderboard() {
+      const chars = loadAllCharacters();
+      chars.sort((a,b)=> (b.levelIndex*10+b.star)-(a.levelIndex*10+a.star));
+      let list = '🏆 Peringkat Kultivasi:\n';
+      chars.slice(0,10).forEach((c,i)=>{
+        list+=`${i+1}. ${c.name} - ${LEVELS[c.levelIndex].name} ★${c.star}\n`;
+      });
+      alert(list);
+    }
+
+    function saveProgress() {
+      if(!currentCharacter) return;
+      const chars = loadAllCharacters();
+      const idx = chars.findIndex(c=>c.id===currentCharacter.id);
+      if(idx!==-1) chars[idx] = currentCharacter;
+      else chars.push(currentCharacter);
+      saveAllCharacters(chars);
+    }
+
+    // ==================== ADMIN PANEL ============================
+    function checkAdminParam() {
+      const params = new URLSearchParams(window.location.search);
+      if(params.has('admin')) {
+        const pw = prompt('Masukkan password admin:');
+        if(pw==='rahasia') { renderAdminPanel(); }
+        else alert('Password salah');
+      }
+    }
+
+    function renderAdminPanel() {
+      clearApp(); currentView='admin';
+      loadAdminConfig();
+      const html = `
+        <div class="panel">
+          <h2>🛡️ Admin Panel</h2>
+          <label>Judul Website</label>
+          <input id="admTitle" value="${adminConfig.siteTitle}">
+          <label>Level Maksimum (indeks 0-9)</label>
+          <input id="admMaxLvl" type="number" value="${adminConfig.maxLevelIndex}" min="0" max="9">
+          <label>Biaya Gacha (Koin)</label>
+          <input id="admGachaCost" type="number" value="${adminConfig.gachaBaseCost}">
+          <hr style="border-color:#d4af37">
+          <h3>Generate Kode VIP</h3>
+          <div class="flex-row">
+            <input id="vipKoin" placeholder="Koin" type="number" value="100">
+            <input id="vipStamina" placeholder="Stamina" type="number" value="50">
+          </div>
+          <button class="btn" id="btnGenVIP">Buat Kode</button>
+          <p id="vipResult"></p>
+          <button class="btn btn-block" id="btnSaveAdmin">💾 Simpan Konfigurasi</button>
+          <button class="btn btn-block" id="btnBackFromAdmin">Kembali ke Beranda</button>
+        </div>
+      `;
+      appDiv.innerHTML = html;
+      document.getElementById('btnSaveAdmin').addEventListener('click', ()=>{
+        adminConfig.siteTitle = document.getElementById('admTitle').value;
+        adminConfig.maxLevelIndex = parseInt(document.getElementById('admMaxLvl').value);
+        adminConfig.gachaBaseCost = parseInt(document.getElementById('admGachaCost').value);
+        saveAdminConfig();
+        alert('Konfigurasi disimpan.');
+      });
+      document.getElementById('btnGenVIP').addEventListener('click', ()=>{
+        const koin = parseInt(document.getElementById('vipKoin').value)||0;
+        const stamina = parseInt(document.getElementById('vipStamina').value)||0;
+        const code = 'VIP-'+Math.random().toString(36).substring(2,8).toUpperCase();
+        adminConfig.vipCodes.push({code, expires:null, koin, stamina});
+        saveAdminConfig();
+        document.getElementById('vipResult').innerText = `Kode: ${code} (${koin} Koin, ${stamina} Stamina)`;
+      });
+      document.getElementById('btnBackFromAdmin').addEventListener('click', ()=>{ window.location.href = window.location.pathname; });
+    }
+
+    // ==================== INIT ===================================
+    window.addEventListener('load', ()=>{
+      loadAdminConfig();
+      allCharacters = loadAllCharacters();
+      if(window.location.search.includes('admin')) {
+        checkAdminParam();
+      } else {
+        renderSplash();
+      }
+    });
+
+    window.addEventListener('beforeunload', ()=>{
+      if(meditationInterval) clearInterval(meditationInterval);
+      if(currentCharacter) saveProgress();
+    });
+  </script>
+</body>
+</html>
